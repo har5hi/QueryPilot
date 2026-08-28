@@ -3,8 +3,11 @@ import cors from "cors";
 import dotenv from "dotenv";
 
 import authRoutes from "./routes/authRoutes.js";
+import databaseRoutes from "./routes/databaseRoutes.js";
 
 dotenv.config();
+
+console.log(process.env.JWT_SECRET);
 
 const app = express();
 
@@ -14,6 +17,7 @@ app.use(express.json());
 
 // Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/database", databaseRoutes);
 
 // Test Route
 app.get("/", (req, res) => {

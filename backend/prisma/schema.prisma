@@ -8,9 +8,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url = env("DATABASE_URL")
-  
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -18,5 +17,38 @@ model User {
   name      String
   email     String   @unique
   password  String
+  createdAt DateTime @default(now())
+
+  connections DatabaseConnection[]
+  history     QueryHistory[]
+}
+
+model QueryHistory {
+  id String @id @default(cuid())
+
+  question      String
+  generatedSQL  String
+  executionTime Int
+
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DatabaseConnection {
+  id       String @id @default(cuid())
+
+  name     String
+  dbType   String
+  host     String
+  port     Int
+  database String
+  username String
+  password String
+
+  userId String
+  user   User @relation(fields: [userId], references: [id])
+
   createdAt DateTime @default(now())
 }
