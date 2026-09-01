@@ -6,7 +6,10 @@ import { askGemini } from "../services/aiService.js";
 import { buildPrompt } from "../services/promptService.js";
 import { isSafeSQL } from "../services/sqlSafetyService.js";
 import { findAmbiguousTables } from "../services/clarificationService.js";
-
+import {
+    isFollowUp,
+    getPreviousQuery
+} from "../services/conversationService.js";
 
 
 // ========================
@@ -15,16 +18,15 @@ import { findAmbiguousTables } from "../services/clarificationService.js";
 
 export const connectDatabase = async (req, res) => {
   try {
-
     const {
-  name,
-  dbType,
-  host,
-  port,
-  database,
-  username,
-  password,
-} = req.body;
+      name,
+      dbType,
+      host,
+      port,
+      database,
+      username,
+      password,
+    } = req.body;
 
     if (
       !name ||
@@ -40,18 +42,18 @@ export const connectDatabase = async (req, res) => {
       });
     }
 
-   const connection = await prisma.databaseConnection.create({
-  data: {
-    name,
-    dbType,
-    host,
-    port: Number(port),
-    database,
-    username,
-    password,
-    userId: req.user.id,
-  },
-});
+    const connection = await prisma.databaseConnection.create({
+      data: {
+        name,
+        dbType,
+        host,
+        port: Number(port),
+        database,
+        username,
+        password,
+        userId: req.user.id,
+      },
+    });
 
     return res.status(201).json({
       success: true,
@@ -60,14 +62,12 @@ export const connectDatabase = async (req, res) => {
     });
 
   } catch (error) {
-
     console.log(error);
 
     return res.status(500).json({
       success: false,
       message: "Server Error",
     });
-
   }
 };
 
@@ -78,7 +78,6 @@ export const connectDatabase = async (req, res) => {
 // ========================
 
 export const testDatabaseConnection = async (req, res) => {
-
   try {
 
     const savedConnection =
@@ -117,7 +116,6 @@ export const testDatabaseConnection = async (req, res) => {
     });
 
   }
-
 };
 
 
@@ -127,7 +125,6 @@ export const testDatabaseConnection = async (req, res) => {
 // ========================
 
 export const getSchema = async (req, res) => {
-
   try {
 
     const savedConnection =
@@ -170,17 +167,15 @@ export const getSchema = async (req, res) => {
     });
 
   }
-
 };
 
 
 
 // ========================
-// Execute SQL
+// Execute Manual SQL
 // ========================
 
 export const runQuery = async (req, res) => {
-
   try {
 
     const { query } = req.body;
@@ -208,16 +203,20 @@ export const runQuery = async (req, res) => {
 
     const connection = await createConnection(savedConnection);
 
+    const startTime = Date.now();
+
     const rows = await executeSQL(connection, query);
 
+    const endTime = Date.now();
+
     await prisma.queryHistory.create({
-  data: {
-    question,
-    generatedSQL: sql,
-    executionTime: 0, // we'll improve this later
-    userId: req.user.id,
-  },
-});
+      data: {
+        question: "Manual SQL",
+        generatedSQL: query,
+        executionTime: endTime - startTime,
+        userId: req.user.id,
+      },
+    });
 
     await connection.end();
 
@@ -236,7 +235,6 @@ export const runQuery = async (req, res) => {
     });
 
   }
-
 };
 
 
@@ -259,12 +257,12 @@ export const askDatabase = async (req, res) => {
 
     const startTime = Date.now();
 
-    // Get saved database connection
-    const savedConnection = await prisma.databaseConnection.findFirst({
-      where: {
-        userId: req.user.id,
-      },
-    });
+    const savedConnection =
+      await prisma.databaseConnection.findFirst({
+        where: {
+          userId: req.user.id,
+        },
+      });
 
     if (!savedConnection) {
       return res.status(404).json({
@@ -273,20 +271,17 @@ export const askDatabase = async (req, res) => {
       });
     }
 
-    // Connect to MySQL
-    const connection = await createConnection(savedConnection);
+    const connection =
+      await createConnection(savedConnection);
 
-    // Read schema
-    const schema = await getDatabaseSchema(
-      connection,
-      savedConnection.database
-    );
+    const schema =
+      await getDatabaseSchema(
+        connection,
+        savedConnection.database
+      );
 
-    // ========================
-    // Clarification Engine
-    // ========================
-
-    const clarification = findAmbiguousTables(schema, question);
+    const clarification =
+      findAmbiguousTables(schema, question);
 
     if (clarification.needsClarification) {
 
@@ -301,17 +296,20 @@ export const askDatabase = async (req, res) => {
 
     }
 
-    // ========================
-    // AI Prompt
-    // ========================
+    let previousContext = null;
 
-    const prompt = buildPrompt(schema, question);
+if (isFollowUp(question)) {
+    previousContext = await getPreviousQuery(req.user.id);
+}
 
-    const sql = await askGemini(prompt);
+const prompt = buildPrompt(
+    schema,
+    question,
+    previousContext
+);
 
-    // ========================
-    // SQL Safety
-    // ========================
+    const sql =
+      await askGemini(prompt);
 
     if (!isSafeSQL(sql)) {
 
@@ -325,22 +323,19 @@ export const askDatabase = async (req, res) => {
 
     }
 
-    // ========================
-    // Execute SQL
-    // ========================
-
-    const rows = await executeSQL(connection, sql);
+    const rows =
+      await executeSQL(connection, sql);
 
     const endTime = Date.now();
 
-await prisma.queryHistory.create({
-  data: {
-    question,
-    generatedSQL: sql,
-    executionTime: endTime - startTime,
-    userId: req.user.id,
-  },
-});
+    await prisma.queryHistory.create({
+      data: {
+        question,
+        generatedSQL: sql,
+        executionTime: endTime - startTime,
+        userId: req.user.id,
+      },
+    });
 
     await connection.end();
 
@@ -362,17 +357,24 @@ await prisma.queryHistory.create({
   }
 };
 
+
+
+// ========================
+// Query History
+// ========================
+
 export const getHistory = async (req, res) => {
   try {
 
-    const history = await prisma.queryHistory.findMany({
-      where: {
-        userId: req.user.id,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+    const history =
+      await prisma.queryHistory.findMany({
+        where: {
+          userId: req.user.id,
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
 
     return res.status(200).json({
       success: true,
@@ -391,17 +393,24 @@ export const getHistory = async (req, res) => {
   }
 };
 
+
+
+// ========================
+// Saved Databases
+// ========================
+
 export const getDatabases = async (req, res) => {
   try {
 
-    const databases = await prisma.databaseConnection.findMany({
-      where: {
-        userId: req.user.id,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+    const databases =
+      await prisma.databaseConnection.findMany({
+        where: {
+          userId: req.user.id,
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
 
     return res.status(200).json({
       success: true,

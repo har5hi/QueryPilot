@@ -45,3 +45,11 @@ export const getDatabases = async (token) => {
     },
   });
 };
+
+export const getHistory = async (token) => {
+  return axios.get(`${API}/history`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+};

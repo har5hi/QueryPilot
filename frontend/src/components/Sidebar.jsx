@@ -29,12 +29,18 @@ export default function Sidebar() {
       <br /><br />
 
       <button onClick={() => navigate("/my-databases")}>
-  My Databases
-</button>
+        My Databases
+      </button>
 
       <br /><br />
 
-      <button>
+      <button onClick={() => navigate("/ask")}>
+        Ask AI
+      </button>
+
+      <br /><br />
+
+      <button onClick={() => navigate("/history")}>
         Query History
       </button>
 
