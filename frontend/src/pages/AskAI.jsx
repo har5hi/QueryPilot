@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { saveAs } from "file-saver";
+
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import { askDatabase } from "../services/databaseService";
-import "./AskAI.css";
 import LoadingSpinner from "../components/LoadingSpinner";
-import { saveAs } from "file-saver";
+
+import { askDatabase } from "../services/databaseService";
+
+import "./AskAI.css";
 
 export default function AskAI() {
   const [question, setQuestion] = useState("");
@@ -25,31 +28,32 @@ export default function AskAI() {
 
       const response = await askDatabase(question, token);
 
+      // Clarification
       if (response.data.needsClarification) {
+        const choice = window.prompt(
+          `${response.data.message}\n\n${response.data.options.join(
+            "\n"
+          )}\n\nType your choice exactly as shown:`
+        );
 
-  const choice = window.prompt(
-    `${response.data.message}\n\n${response.data.options.join("\n")}\n\nType your choice exactly as shown:`
-  );
+        if (!choice) {
+          setLoading(false);
+          return;
+        }
 
-  if (!choice) {
-    setLoading(false);
-    return;
-  }
+        const secondResponse = await askDatabase(
+          `${question} (${choice})`,
+          token
+        );
 
-  const newQuestion = `${question} (${choice})`;
+        setSql(secondResponse.data.sql);
+        setRows(secondResponse.data.rows);
+      } else {
+        setSql(response.data.sql);
+        setRows(response.data.rows);
+      }
 
-  const secondResponse = await askDatabase(newQuestion, token);
-
-  setSql(secondResponse.data.sql);
-  setRows(secondResponse.data.rows);
-
-  return;
-}
-
-      setSql(response.data.sql);
-      setRows(response.data.rows);
-
-      // Save Query History
+      // Save history
       const history =
         JSON.parse(localStorage.getItem("queryHistory")) || [];
 
@@ -76,47 +80,38 @@ export default function AskAI() {
     }
   };
 
-  const exportCSV = () => {
-  if (rows.length === 0) {
-    alert("No data to export.");
-    return;
-  }
-
-  const headers = Object.keys(rows[0]);
-
-  const csvRows = [
-    headers.join(","),
-
-    ...rows.map((row) =>
-      headers
-        .map((header) => {
-          const value = row[header] ?? "";
-          return `"${String(value).replace(/"/g, '""')}"`;
-        })
-        .join(",")
-    ),
-  ];
-
-  const csvContent = csvRows.join("\n");
-
-  const blob = new Blob([csvContent], {
-    type: "text/csv;charset=utf-8;",
-  });
-
-  saveAs(blob, "query-results.csv");
-};
-
-  // Copy SQL
   const copySQL = async () => {
     if (!sql) return;
 
-    try {
-      await navigator.clipboard.writeText(sql);
-      alert("✅ SQL copied to clipboard!");
-    } catch (error) {
-      console.error(error);
-      alert("Failed to copy SQL.");
-    }
+    await navigator.clipboard.writeText(sql);
+
+    alert("SQL copied!");
+  };
+
+  const exportCSV = () => {
+    if (rows.length === 0) return;
+
+    const headers = Object.keys(rows[0]);
+
+    const csvRows = [
+      headers.join(","),
+
+      ...rows.map((row) =>
+        headers
+          .map((header) => {
+            const value = row[header] ?? "";
+
+            return `"${String(value).replace(/"/g, '""')}"`;
+          })
+          .join(",")
+      ),
+    ];
+
+    const blob = new Blob([csvRows.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    saveAs(blob, "query-results.csv");
   };
 
   return (
@@ -126,39 +121,60 @@ export default function AskAI() {
       <div style={{ display: "flex" }}>
         <Sidebar />
 
-        <div style={{ flex: 1, padding: "40px" }}>
-          <h1>Ask your Database</h1>
+        <div
+          style={{
+            flex: 1,
+            padding: "40px",
+          }}
+        >
+          <h1
+            style={{
+              fontSize: "42px",
+              marginBottom: "10px",
+            }}
+          >
+            🤖 Ask your Database
+          </h1>
+
+          <p
+            style={{
+              color: "#64748b",
+              marginBottom: "30px",
+            }}
+          >
+            Ask questions in plain English and let AI generate SQL instantly.
+          </p>
 
           <textarea
             rows="5"
             cols="80"
-            placeholder="Example: Show all employees earning more than 50000"
             value={question}
+            placeholder="Example: Show all employees earning more than 50000"
             onChange={(e) => setQuestion(e.target.value)}
           />
 
           <br />
           <br />
 
-         <button
-  onClick={handleAsk}
-  disabled={loading}
->
-  Ask AI
-</button>
-{loading && <LoadingSpinner />}
+          <button
+            onClick={handleAsk}
+            disabled={loading}
+          >
+            Ask AI
+          </button>
+
+          {loading && <LoadingSpinner />}
 
           <br />
           <br />
 
-          {sql && (
+                    {sql && (
             <>
               <div
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  marginTop: "20px",
                 }}
               >
                 <h2>Generated SQL</h2>
@@ -171,9 +187,10 @@ export default function AskAI() {
               <pre
                 style={{
                   background: "#f8fafc",
-                  padding: "15px",
-                  borderRadius: "8px",
+                  padding: "18px",
+                  borderRadius: "10px",
                   border: "1px solid #ddd",
+                  overflowX: "auto",
                 }}
               >
                 {sql}
@@ -182,21 +199,19 @@ export default function AskAI() {
           )}
 
           {rows.length > 0 && (
-  <button
-    onClick={exportCSV}
-    style={{
-      marginBottom: "20px",
-      padding: "10px 18px",
-      cursor: "pointer",
-    }}
-  >
-    Download CSV
-  </button>
-)}
-
-          {rows.length > 0 && (
             <>
-              <h2>Results ({rows.length} rows)</h2>
+              <button
+                onClick={exportCSV}
+                style={{
+                  marginBottom: "20px",
+                }}
+              >
+                ⬇ Download CSV
+              </button>
+
+              <h2>
+                Results ({rows.length} rows)
+              </h2>
 
               <table className="result-table">
                 <thead>
@@ -210,11 +225,15 @@ export default function AskAI() {
                 <tbody>
                   {rows.map((row, rowIndex) => (
                     <tr key={rowIndex}>
-                      {Object.values(row).map((value, colIndex) => (
-                        <td key={colIndex}>
-                          {value === null ? "NULL" : String(value)}
-                        </td>
-                      ))}
+                      {Object.values(row).map(
+                        (value, colIndex) => (
+                          <td key={colIndex}>
+                            {value === null
+                              ? "NULL"
+                              : String(value)}
+                          </td>
+                        )
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -222,9 +241,11 @@ export default function AskAI() {
             </>
           )}
 
-          {!loading && sql && rows.length === 0 && (
-            <p>No records found.</p>
-          )}
+          {!loading &&
+            sql &&
+            rows.length === 0 && (
+              <p>No records found.</p>
+            )}
         </div>
       </div>
     </>

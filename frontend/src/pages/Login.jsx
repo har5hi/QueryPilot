@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loginUser } from "../services/authService";
+import {
+  FaRobot,
+  FaEnvelope,
+  FaLock,
+  FaArrowRight,
+} from "react-icons/fa";
+import "./Login.css";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -27,40 +34,77 @@ export default function Login() {
   };
 
   return (
-    <div style={{ padding: "40px" }}>
-      <h1>Login</h1>
+    <div className="auth-page">
+      <div className="auth-left">
+        <div className="logo-circle">
+          <FaRobot />
+        </div>
 
-      <form onSubmit={handleLogin}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <h1>QueryPilot</h1>
 
-        <br />
-        <br />
+        <h3>AI-Powered SQL Assistant</h3>
 
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <p>
+          Convert plain English into SQL, manage databases, and explore your
+          data with the power of AI.
+        </p>
+      </div>
 
-        <br />
-        <br />
+      <div className="auth-card">
 
-        <button type="submit">Login</button>
+        <h2>Welcome Back 👋</h2>
 
-        <button
-          type="button"
-          onClick={() => navigate("/register")}
-          style={{ marginLeft: "10px" }}
-        >
-          Create Account
-        </button>
-      </form>
+        <p>Login to continue using QueryPilot.</p>
+
+        <form onSubmit={handleLogin}>
+
+          <div className="input-box">
+            <FaEnvelope className="input-icon" />
+
+            <input
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e)=>setEmail(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="input-box">
+            <FaLock className="input-icon"/>
+
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e)=>setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <button className="auth-btn">
+
+            Login
+
+            <FaArrowRight />
+
+          </button>
+
+        </form>
+
+        <div className="bottom-link">
+
+          Don't have an account?
+
+          <span onClick={()=>navigate("/register")}>
+
+            Create Account
+
+          </span>
+
+        </div>
+
+      </div>
     </div>
   );
 }

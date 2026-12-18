@@ -1,25 +1,106 @@
-.result-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 20px;
+.ask-container {
+    flex: 1;
+    padding: 45px;
+    background: #f8fafc;
+    min-height: calc(100vh - 75px);
 }
 
-.result-table th,
-.result-table td {
-  border: 1px solid #ddd;
-  padding: 12px;
-  text-align: left;
+.ask-card {
+    background: white;
+    border-radius: 18px;
+    padding: 35px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.08);
+}
+
+.ask-title {
+    font-size: 38px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #1e293b;
+}
+
+.ask-subtitle {
+    color: #64748b;
+    margin-bottom: 30px;
+    font-size: 17px;
+}
+
+.ask-textarea {
+    width: 100%;
+    min-height: 160px;
+    resize: vertical;
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px;
+    font-size: 16px;
+    transition: .25s;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.ask-textarea:focus {
+    border-color: #ec4899;
+    box-shadow: 0 0 0 4px rgba(236,72,153,.15);
+}
+
+.ask-btn {
+    margin-top: 20px;
+    background: linear-gradient(135deg,#ec4899,#8b5cf6);
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    transition: .25s;
+}
+
+.ask-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(236,72,153,.3);
+}
+
+.sql-card,
+.result-card {
+    margin-top: 35px;
+    background: white;
+    border-radius: 18px;
+    padding: 25px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.08);
+}
+
+.sql-code {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 18px;
+    border-radius: 12px;
+    overflow-x: auto;
+    font-size: 15px;
+}
+
+.result-table {
+    width: 100%;
+    border-collapse: collapse;
 }
 
 .result-table th {
-  background: #1e293b;
-  color: white;
+    background: #ec4899;
+    color: white;
+    padding: 14px;
 }
 
-.result-table tr:nth-child(even) {
-  background: #f8fafc;
+.result-table td {
+    padding: 14px;
+    border-bottom: 1px solid #eee;
 }
 
 .result-table tr:hover {
-  background: #e2e8f0;
+    background: #fdf2f8;
+}
+
+.action-buttons{
+    display:flex;
+    gap:15px;
+    margin-top:20px;
 }
