@@ -7,8 +7,6 @@ import databaseRoutes from "./routes/databaseRoutes.js";
 
 dotenv.config();
 
-console.log(process.env.JWT_SECRET);
-
 const app = express();
 
 // Middleware
